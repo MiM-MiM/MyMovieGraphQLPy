@@ -294,6 +294,15 @@
     "staffStatus",
     "titleDisplay"
   ],
+  "UserProfile": [
+    "attributes",
+    "bio",
+    "creationDate",
+    "primaryImage",
+    "profileId",
+    "userId",
+    "username"
+  ],
   "Video": [
     "id",
     "contentType",

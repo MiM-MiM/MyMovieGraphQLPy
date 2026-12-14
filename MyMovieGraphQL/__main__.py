@@ -151,7 +151,10 @@ def update() -> MyMovie:
     logger.info("Given initial object <--- %s: %s --->", data.get("__typename"), data.get("id"))
     obj = MyMovie(data)
     for upd in sys.argv[2:]:
-        obj.update(upd.strip())
+        if upd.strip() == ".":
+            obj.update()
+        else:
+            obj.update(upd.strip())
     return obj
 
 

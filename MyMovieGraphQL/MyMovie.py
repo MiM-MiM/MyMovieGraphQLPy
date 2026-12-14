@@ -8,6 +8,8 @@ traversal. ``Search`` and ``GetByID`` return this object.
 import re
 from dataclasses import dataclass
 from typing import Any, Iterable
+import base64
+import orjson
 
 from beartype import beartype
 
@@ -159,14 +161,19 @@ class MyMovie:
             self.data[key] = value
             return
 
+        if isinstance(value, list) and isinstance(current_value, list):
+            self.data[key].extend(value)
+            return
+
+        if type(value) is type(current_value) and type(value) is not type(self):
+            self.data[key] = value
+            return
+
         if not isinstance(value, type(self)) or not isinstance(current_value, type(self)):
             return
 
         if value.ofType != current_value.ofType:
             raise TypeError(f"{value.ofType} and {current_value.ofType} are not the same.")
-
-        if "edges" not in value.data:
-            return
 
         if self._page_info_matches(value, current_value):
             return
@@ -220,6 +227,17 @@ class MyMovie:
             variables["after"] = end_cursor
         if not previous and not page_info.get("hasNextPage"):
             return None
+        cursor = end_cursor or start_cursor
+        try:
+            decoded_cursor = base64.b64decode(cursor).decode("utf-8")
+            cursor_vars = orjson.loads(decoded_cursor)
+            for k, v in cursor_vars.items():
+                if k == "filter":
+                    variables |= orjson.loads(v)
+                else:
+                    variables[k] = v
+        except:
+            pass
         return variables
 
     def _attribute_update(
@@ -246,6 +264,13 @@ class MyMovie:
             end_cursor = page_info.get("endCursor")
             if end_cursor is not None:
                 variables[f"{self.ofType}_{attrib}_after"] = end_cursor
+                try:
+                    decoded_cursor = base64.b64decode(end_cursor).decode("utf-8")
+                    cursor_vars = orjson.loads(decoded_cursor)
+                    for k, v in cursor_vars.items():
+                        variables[f"{self.ofType}_{attrib}_{k}"] = v
+                except:
+                    pass
 
         if original_was_string:
             if current_attributes:
